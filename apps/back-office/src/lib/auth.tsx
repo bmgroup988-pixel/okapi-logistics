@@ -13,12 +13,43 @@ export interface Me {
   roles: Array<{ code: string; scopeCountryId: string | null; scopeAgencyId: string | null }>;
   permissions: string[];
   mfaEnabled: boolean;
+  authenticatorEnabled: boolean;
+}
+
+interface Tokens {
+  accessToken: string;
+  refreshToken: string;
+}
+
+/** Moyens de recevoir un code à usage unique (miroir de CODE_CHANNELS, @okapi/shared). */
+export type CodeChannel = 'application' | 'sms' | 'whatsapp' | 'email';
+export type MessageChannel = Exclude<CodeChannel, 'application'>;
+
+export const CHANNEL_LABELS: Record<CodeChannel, string> = {
+  application: 'application d’authentification',
+  sms: 'SMS',
+  whatsapp: 'WhatsApp',
+  email: 'e-mail',
+};
+
+/** Connexion : mot de passe juste, un code à 6 chiffres est attendu (LoginCodeStepDto). */
+export interface LoginCodeStep {
+  step: 'code';
+  challengeToken: string;
+  channel: CodeChannel;
+  destination?: string | null;
+  warning?: string;
+  channels: Array<{ channel: MessageChannel; destination: string }>;
+  authenticator: boolean;
 }
 
 interface AuthState {
   me: Me | null;
   loading: boolean;
-  login: (email: string, password: string, otp?: string) => Promise<void>;
+  /** Mot de passe : connecte directement (null), ou renvoie l'étape « code ». */
+  login: (email: string, password: string) => Promise<LoginCodeStep | null>;
+  /** Deuxième étape : code à 6 chiffres. */
+  verifyCode: (challengeToken: string, code: string, channel: CodeChannel) => Promise<void>;
   logout: () => Promise<void>;
   can: (perm: string) => boolean;
   /** Compte fournisseur pur (portail self-service), sans accès staff — docs/11 §7. */
@@ -51,13 +82,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
-  const login = async (email: string, password: string, otp?: string) => {
-    const tokens = await api<{ accessToken: string; refreshToken: string }>('/auth/login', {
-      method: 'POST',
-      body: { email, password, otp: otp || undefined },
-    });
+  const open = async (tokens: Tokens) => {
     setTokens(tokens.accessToken, tokens.refreshToken);
     setMe(await api<Me>('/me'));
+  };
+
+  const login = async (email: string, password: string) => {
+    const r = await api<Tokens | LoginCodeStep>('/auth/login', {
+      method: 'POST',
+      body: { email, password },
+    });
+    if ('step' in r) return r;
+    await open(r);
+    return null;
+  };
+
+  const verifyCode = async (challengeToken: string, code: string, channel: CodeChannel) => {
+    await open(
+      await api<Tokens>('/auth/login/verify', {
+        method: 'POST',
+        body: { challengeToken, code, channel },
+      }),
+    );
   };
 
   const logout = async () => {
@@ -82,7 +128,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider
-      value={{ me, loading, login, logout, can, isSupplierOnly, mfaSetupRequired, refreshMe }}
+      value={{
+        me,
+        loading,
+        login,
+        verifyCode,
+        logout,
+        can,
+        isSupplierOnly,
+        mfaSetupRequired,
+        refreshMe,
+      }}
     >
       {children}
     </Ctx.Provider>

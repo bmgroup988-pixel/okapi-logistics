@@ -153,6 +153,38 @@ export interface AuthTokensDto {
   expiresIn: number;
 }
 
+/** Option de réception d'un code : canal et numéro ou adresse masqués. */
+export interface CodeChannelOptionDto {
+  channel: 'sms' | 'whatsapp' | 'email';
+  destination: string;
+}
+
+/** Connexion : mot de passe juste, un code à 6 chiffres est attendu. */
+export interface LoginCodeStepDto {
+  step: 'code';
+  /** jeton de l'étape (5 minutes), à renvoyer avec le code */
+  challengeToken: string;
+  /** d'où vient le code attendu */
+  channel: 'application' | 'sms' | 'whatsapp' | 'email';
+  /** où le code est parti (masqué), s'il vient de partir */
+  destination?: string | null;
+  /** « attendez 30 secondes… » : un code était déjà parti */
+  warning?: string;
+  /** autres moyens de recevoir le code */
+  channels: CodeChannelOptionDto[];
+  /** application d'authentification activée */
+  authenticator: boolean;
+}
+
+export type LoginResultDto = AuthTokensDto | LoginCodeStepDto;
+
+/** « Mes codes de connexion » */
+export interface MyCodesDto {
+  channel: 'application' | 'sms' | 'whatsapp' | 'email' | null;
+  authenticator: boolean;
+  channels: CodeChannelOptionDto[];
+}
+
 export interface MeDto {
   id: string;
   email: string;
@@ -165,7 +197,10 @@ export interface MeDto {
     scopeSupplierId: string | null;
   }>;
   permissions: string[];
+  /** double authentification en place : application, ou codes par message (canal joignable) */
   mfaEnabled: boolean;
+  /** application d'authentification enregistrée */
+  authenticatorEnabled: boolean;
 }
 
 /* ---------------------------- DTO fournisseurs (docs/11) ---------------------------- */

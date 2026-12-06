@@ -70,6 +70,14 @@ export const envSchema = z.object({
   SMS_GATEWAY_USERNAME: z.string().optional(),
   SMS_GATEWAY_API_KEY: z.string().optional(),
   SMS_GATEWAY_SENDER_ID: z.string().optional(),
+
+  // ------------------------------------------- Codes à usage unique (messagerie/)
+  // Fournisseur de chaque canal pour les codes de connexion : « aucun » (canal fermé) ou
+  // « essai » (rien ne part, le message reste sur le serveur). Absent : essai hors production,
+  // aucun en production — un canal n'est jamais ouvert en production sans fournisseur branché.
+  MESSAGERIE_SMS: z.enum(['aucun', 'essai']).optional(),
+  MESSAGERIE_WHATSAPP: z.enum(['aucun', 'essai']).optional(),
+  MESSAGERIE_EMAIL: z.enum(['aucun', 'essai']).optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -20,6 +20,7 @@ import { GroupagesModule } from './groupages/groupages.module';
 import { HealthModule } from './health/health.module';
 import { IamModule } from './iam/iam.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { MessagerieModule } from './messagerie/messagerie.module';
 import { ParcelsModule } from './parcels/parcels.module';
 import { PartnerSettlementsModule } from './partner-settlements/partner-settlements.module';
 import { PaymentsModule } from './payments/payments.module';
@@ -57,6 +58,7 @@ import { TariffsModule } from './tariffs/tariffs.module';
     PricingModule,
     StorageModule,
     NotificationsModule,
+    MessagerieModule,
     BillingModule,
     AuthModule,
     IamModule,

@@ -215,3 +215,127 @@ table.data tr.clickable:hover td { background: var(--surface-2); }
   .okapi-loader-mark { animation: none; }
   .okapi-loader-ring { animation: none; display: none; }
 }
+
+/* Choix du moyen de recevoir un code (ChoixCanal, repris d'OKAPI PAY) : une ligne par canal,
+   icône à sa couleur. Les noms de couleurs d'OKAPI PAY sont rattachés à ceux de Logistics. */
+.choix-canal {
+  --doux: var(--mute);
+  --bord: var(--line);
+  --encre: var(--ink);
+}
+.choix-canal {
+  border: 0;
+  margin: 16px 0 6px;
+  padding: 0;
+  min-width: 0;
+}
+.choix-canal legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+  color: var(--doux);
+}
+.choix-canal ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.canal-option {
+  --c: var(--navy);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--bord);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--encre);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.canal-option[data-canal='sms'] {
+  --c: #2f5bd3;
+}
+.canal-option[data-canal='whatsapp'] {
+  --c: #1a9e4b;
+}
+.canal-option[data-canal='email'] {
+  --c: #c2620a;
+}
+.canal-option[data-canal='application'] {
+  --c: #170655;
+}
+.canal-option:hover:not(:disabled) {
+  border-color: var(--c);
+}
+.canal-option:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 2px;
+}
+.canal-option:disabled {
+  cursor: default;
+}
+.canal-option:disabled:not(.actif) {
+  opacity: 0.55;
+}
+.canal-option.actif {
+  border-color: var(--c);
+  box-shadow: inset 4px 0 0 var(--c);
+  background: color-mix(in srgb, var(--c) 4%, #fff);
+}
+.canal-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c) 12%, #fff);
+  color: var(--c);
+}
+.canal-option.actif .canal-icone {
+  background: var(--c);
+  color: #fff;
+}
+.canal-icone svg {
+  width: 21px;
+  height: 21px;
+}
+.canal-texte {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.canal-texte strong {
+  font-weight: 600;
+}
+.canal-texte small {
+  color: var(--doux);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.canal-action {
+  flex: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--c);
+}
+@media (prefers-reduced-motion: reduce) {
+  .canal-option {
+    transition: none;
+  }
+}

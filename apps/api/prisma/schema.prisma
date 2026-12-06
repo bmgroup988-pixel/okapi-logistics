@@ -392,6 +392,8 @@ model User {
   defaultLocale    String    @default("fr") @map("default_locale")
   totpSecretEnc    String?   @map("totp_secret_enc")
   totpEnabled      Boolean   @default(false) @map("totp_enabled")
+  /// Où la personne reçoit ses codes : application, sms, whatsapp ou email.
+  codeChannel      String    @default("application") @map("code_channel")
   isActive         Boolean   @default(true) @map("is_active")
   failedLoginCount Int       @default(0) @map("failed_login_count")
   lockedUntil      DateTime? @map("locked_until") @db.Timestamptz(6)
@@ -483,6 +485,41 @@ model UserSession {
 
   @@index([userId])
   @@map("user_sessions")
+}
+
+/// Code à 6 chiffres envoyé par SMS, WhatsApp ou e-mail — gardé haché (HMAC), 10 min, 5 essais.
+model VerificationCode {
+  id        BigInt    @id @default(autoincrement())
+  holder    String
+  holderId  String    @map("holder_id")
+  purpose   String
+  channel   String
+  codeHash  String    @map("code_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  attempts  Int       @default(0) @db.SmallInt
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([holder, holderId, purpose, createdAt(sort: Desc)], map: "verification_codes_holder_idx")
+  @@map("verification_codes")
+}
+
+/// Journal des messages envoyés (ajout seulement) — jamais le code ni le texte.
+model SentMessage {
+  id          BigInt   @id @default(autoincrement())
+  channel     String
+  template    String
+  recipient   String
+  provider    String
+  status      String
+  providerRef String?  @map("provider_ref")
+  error       String?
+  subjectType String?  @map("subject_type")
+  subjectId   String?  @map("subject_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt(sort: Desc)], map: "sent_messages_created_at_idx")
+  @@map("sent_messages")
 }
 
 model PasswordResetToken {

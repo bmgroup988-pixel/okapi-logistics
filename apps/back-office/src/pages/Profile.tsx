@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { api } from '../lib/api';
-import { useAuth } from '../lib/auth';
+import { api, ApiError } from '../lib/api';
+import { CHANNEL_LABELS, useAuth, type CodeChannel } from '../lib/auth';
 import { ErrorText } from '../components/ui';
+import { MesCodes } from '../components/MesCodes';
 
 /** Changement de mot de passe en libre-service — accessible à tout compte connecté. */
 export function Profile() {
@@ -12,19 +13,54 @@ export function Profile() {
   const [confirm, setConfirm] = useState('');
   const [done, setDone] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  /** code de confirmation (application ou message), demandé quand l'API l'exige */
+  const [code, setCode] = useState('');
+  const [codeHint, setCodeHint] = useState<string | null>(null);
+
+  /** L'API exige un code : on le fait envoyer (ou on dit d'ouvrir l'application). */
+  const askCode = async () => {
+    try {
+      const r = await api<{ canal: CodeChannel | null; destination?: string }>(
+        '/auth/operation-code',
+        { method: 'POST' },
+      );
+      if (!r.canal) return;
+      setCodeHint(
+        r.canal === 'application'
+          ? 'Saisissez le code de votre application d’authentification pour confirmer.'
+          : `Code envoyé par ${CHANNEL_LABELS[r.canal]} ${r.canal === 'email' ? 'à' : 'au'} ${r.destination}. Saisissez-le pour confirmer.`,
+      );
+    } catch (e) {
+      // Un code vient déjà de partir : le dernier reçu reste valable
+      if (e instanceof ApiError && e.code === 'ATTENDRE')
+        setCodeHint('Saisissez le dernier code de confirmation reçu.');
+      else setError(e);
+    }
+  };
 
   const change = useMutation({
-    mutationFn: () => api('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } }),
+    mutationFn: () =>
+      api('/auth/change-password', {
+        method: 'POST',
+        body: { currentPassword, newPassword, code: code.replace(/\s/g, '') || undefined },
+      }),
     onSuccess: () => {
       setCurrentPassword('');
       setNewPassword('');
       setConfirm('');
+      setCode('');
+      setCodeHint(null);
       setDone(true);
       setError(null);
     },
     onError: (e) => {
-      setError(e);
       setDone(false);
+      if (e instanceof ApiError && e.code === 'CODE_REQUIS' && !codeHint) {
+        setError(null);
+        void askCode();
+        return;
+      }
+      setError(e);
     },
   });
 
@@ -50,7 +86,9 @@ export function Profile() {
         </div>
       )}
 
-      <MfaCard mfaEnabled={!!me?.mfaEnabled} />
+      <MfaCard mfaEnabled={!!me?.authenticatorEnabled} />
+
+      <MesCodes />
 
       <div className="card" style={{ maxWidth: 420 }}>
         <h3>Changer mon mot de passe</h3>
@@ -79,6 +117,25 @@ export function Profile() {
             <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
           </div>
           {mismatch && <p className="error">Les deux mots de passe ne correspondent pas.</p>}
+          {codeHint && (
+            <>
+              <p className="muted" style={{ margin: 0 }}>
+                {codeHint}
+              </p>
+              <div className="field">
+                <label htmlFor="code-operation">Code de confirmation (6 chiffres)</label>
+                <input
+                  id="code-operation"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={7}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  autoFocus
+                />
+              </div>
+            </>
+          )}
           <ErrorText error={error} />
           {done && <p style={{ color: 'var(--ok)' }}>Mot de passe changé avec succès.</p>}
           <button

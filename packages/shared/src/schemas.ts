@@ -170,6 +170,30 @@ export const loginSchema = z.object({
     .optional(),
 });
 
+/** Moyens de recevoir un code à usage unique (OTP). */
+export const CODE_CHANNELS = ['application', 'sms', 'whatsapp', 'email'] as const;
+export type CodeChannel = (typeof CODE_CHANNELS)[number];
+export const MESSAGE_CHANNELS = ['sms', 'whatsapp', 'email'] as const;
+export type MessageChannel = (typeof MESSAGE_CHANNELS)[number];
+
+const code6 = z
+  .string()
+  .trim()
+  .regex(/^\d{3}\s?\d{3}$/, 'Code à 6 chiffres');
+const challengeToken = z.string().min(10).max(2000);
+
+/** Connexion, 2e étape : « recevoir le code par SMS / WhatsApp / e-mail ». */
+export const loginSendCodeSchema = z.object({ challengeToken, channel: z.enum(MESSAGE_CHANNELS) });
+/** Connexion, 2e étape : le code (application ou message ; absent = code en attente, sinon application). */
+export const loginVerifySchema = z.object({
+  challengeToken,
+  code: code6,
+  channel: z.enum(CODE_CHANNELS).optional(),
+});
+/** « Mes codes de connexion » : changer de canal (1re étape, puis confirmation par code). */
+export const codeChannelPrepareSchema = z.object({ channel: z.enum(CODE_CHANNELS) });
+export const codeChannelConfirmSchema = z.object({ channel: z.enum(CODE_CHANNELS), code: code6 });
+
 export const refreshSchema = z.object({
   refreshToken: z.string().min(1),
 });
@@ -177,6 +201,8 @@ export const refreshSchema = z.object({
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
   newPassword: z.string().min(10).max(200),
+  /** code de confirmation (application d'authentification ou code reçu par message) */
+  code: z.string().trim().max(8).optional(),
 });
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
